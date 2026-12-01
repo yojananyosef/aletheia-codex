@@ -13,6 +13,7 @@
     "start": "pnpm --filter @aletheia-codex/web start",
     "preview": "pnpm --filter @aletheia-codex/web preview",
     "export:static": "node scripts/export-static.mjs --start-server --out dist-static",
+    "pwa:static": "node scripts/static-pwa.mjs dist-static",
     "deploy:vercel": "bash scripts/deploy-vercel.sh",
     "check": "pnpm -r check",
     "lint": "biome lint .",
