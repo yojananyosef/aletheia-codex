@@ -32,6 +32,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { createGzip } from "node:zlib";
+import { addStaticNotice } from "./static-notice.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, "..");
@@ -224,7 +225,7 @@ function decorateChapter(html, corpusId, bookId, chapter) {
     "</body>",
     `<script src="${withBase("/static-reading.js")}" defer></script></body>`,
   );
-  return output;
+  return addStaticNotice(output);
 }
 
 async function fetchPage(
@@ -616,11 +617,13 @@ async function main() {
     const home = await fetchPage("/");
     await writeFile(
       join(outDir, "index.html"),
-      prefixRootUrls(useStableStyles(home)),
+      addStaticNotice(prefixRootUrls(useStableStyles(home))),
     );
 
-    const notFound = prefixRootUrls(
-      useStableStyles(await fetchPage("/404", { allowNotFound: true })),
+    const notFound = addStaticNotice(
+      prefixRootUrls(
+        useStableStyles(await fetchPage("/404", { allowNotFound: true })),
+      ),
     );
     await writeFile(join(outDir, "404.html"), notFound);
 
