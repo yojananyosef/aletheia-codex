@@ -368,6 +368,12 @@
     gap: 0.4rem;
   }
 
+  .tool-form {
+    display: inline-flex;
+    margin: 0;
+    padding: 0;
+  }
+
   .tool-link {
     display: inline-flex;
     min-height: 2rem;
@@ -378,10 +384,14 @@
     border-radius: 999px;
     background: var(--card);
     color: var(--muted);
+    font: inherit;
     font-size: 0.72rem;
     font-weight: 500;
     line-height: 1.2;
+    text-align: center;
     text-decoration: none;
+    cursor: pointer;
+    appearance: none;
     transition:
       border-color 0.16s ease,
       background-color 0.16s ease,

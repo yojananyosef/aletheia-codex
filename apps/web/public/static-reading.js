@@ -123,16 +123,17 @@
     }
   }
 
-  function applyToggles(url) {
-    for (const key of toggleNames) {
-      setToggle(url, key, state[key]);
-    }
-  }
-
   function toggleHref(key) {
     const url = new URL(location.href);
     setToggle(url, key, !state[key]);
     return `${url.pathname}${url.search}${url.hash}`;
+  }
+
+  function applyGrammarVisibility() {
+    const slot = document.querySelector(".grammar-slot");
+    const verses = document.querySelector(".verses");
+    if (slot instanceof HTMLElement) slot.hidden = !state.grammar;
+    if (verses instanceof HTMLElement) verses.hidden = state.grammar;
   }
 
   function syncChrome() {
@@ -148,55 +149,52 @@
       if (text) hint.textContent = text;
     }
 
-    for (const link of document.querySelectorAll("[data-toggle]")) {
-      const key = link.dataset.toggle;
+    for (const control of document.querySelectorAll(
+      "[data-toggle], [data-toggle-key]",
+    )) {
+      const key = control.dataset.toggle || control.dataset.toggleKey;
       if (!key || !(key in state)) continue;
-      link.classList.toggle("tool-link--active", state[key]);
+      control.classList.toggle("tool-link--active", state[key]);
+      if (control instanceof HTMLButtonElement) {
+        control.setAttribute("aria-pressed", String(state[key]));
+      }
       const label = state[key]
-        ? link.dataset.hideLabel
-        : link.dataset.showLabel;
+        ? control.dataset.hideLabel
+        : control.dataset.showLabel;
       if (label) {
-        const labelNode = link.querySelector(".tool-link__label");
+        const labelNode = control.querySelector(".tool-link__label");
         if (labelNode) {
           labelNode.textContent = label;
         } else {
-          link.textContent = label;
+          control.textContent = label;
         }
       }
-      link.setAttribute("href", toggleHref(key));
-    }
-
-    for (const link of document.querySelectorAll("a[href]")) {
-      if (link.hasAttribute("data-toggle")) continue;
-      const href = link.getAttribute("href");
-      if (
-        !href ||
-        href.startsWith("#") ||
-        /^(mailto|tel|javascript):/i.test(href)
+      if (control instanceof HTMLAnchorElement) {
+        control.setAttribute("href", toggleHref(key));
+      } else if (
+        control instanceof HTMLButtonElement &&
+        control.dataset.bound !== "1"
       ) {
-        continue;
-      }
-      const url = new URL(href, location.origin);
-      if (url.origin !== location.origin) continue;
-      if (!url.pathname.startsWith(`${base}/read/`)) continue;
-      applyToggles(url);
-      link.setAttribute("href", `${url.pathname}${url.search}`);
-    }
-
-    for (const form of document.querySelectorAll("form.chapter-jump")) {
-      for (const key of toggleNames) {
-        let input = form.querySelector(`input[name="${key}"]`);
-        if (state[key]) {
-          if (!input) {
-            input = document.createElement("input");
-            input.type = "hidden";
-            input.name = key;
-            form.append(input);
+        control.dataset.bound = "1";
+        control.addEventListener("click", (event) => {
+          event.preventDefault();
+          state[key] = !state[key];
+          const url = new URL(location.href);
+          setToggle(url, key, state[key]);
+          history.replaceState(
+            null,
+            "",
+            `${url.pathname}${url.search}${url.hash}`,
+          );
+          syncChrome();
+          applyRange(readRange());
+          if (key === "grammar") {
+            if (state.grammar) {
+              loadGrammar(readRange());
+            }
+            applyGrammarVisibility();
           }
-          input.value = "1";
-        } else if (input) {
-          input.remove();
-        }
+        });
       }
     }
   }
@@ -307,7 +305,7 @@
         slot.className = "grammar-slot";
         slot.innerHTML = markup;
         verses.insertAdjacentElement("beforebegin", slot);
-        verses.hidden = true;
+        applyGrammarVisibility();
         applyRange(range);
       })
       .catch((error) => {

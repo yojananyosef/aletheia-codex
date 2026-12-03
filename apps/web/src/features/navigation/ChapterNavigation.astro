@@ -18,10 +18,6 @@ interface Props {
   chapter: number;
   previous: ChapterLink | null;
   next: ChapterLink | null;
-  showTransliteration: boolean;
-  showGrammar: boolean;
-  showGloss: boolean;
-  showAi?: boolean;
   withVerseRange?: boolean;
   verseRange?: VerseRange | null;
   lastVerse?: number;
@@ -33,10 +29,6 @@ const {
   chapter,
   previous,
   next,
-  showTransliteration,
-  showGrammar,
-  showGloss,
-  showAi = false,
   withVerseRange = false,
   verseRange = null,
   lastVerse = 1,
@@ -46,24 +38,13 @@ const chapterInputId = "chapter-nav-chapter";
 const fromInputId = "chapter-nav-from";
 const toInputId = "chapter-nav-to";
 const rangeLabelId = "chapter-nav-verses";
-const linkOptions = {
-  transliteration: showTransliteration,
-  grammar: showGrammar,
-  gloss: showGloss,
-  ai: showAi,
-};
 ---
 
 <nav class="chapter-nav" aria-label={t.chapterNavigation}>
   {previous ? (
     <a
       class="chapter-step chapter-step--prev"
-      href={chapterUrl(
-        corpus.id,
-        previous.book.id,
-        previous.chapter,
-        linkOptions,
-      )}
+      href={chapterUrl(corpus.id, previous.book.id, previous.chapter)}
       rel="prev"
     >
       <span class="chapter-step__arrow" aria-hidden="true">
@@ -82,12 +63,6 @@ const linkOptions = {
 
   <form class="chapter-jump" action="/read" method="get">
     <input type="hidden" name="corpus" value={corpus.id} />
-    {showTransliteration ? (
-      <input type="hidden" name="translit" value="1" />
-    ) : null}
-    {showGrammar ? <input type="hidden" name="grammar" value="1" /> : null}
-    {showGloss ? <input type="hidden" name="gloss" value="1" /> : null}
-    {showAi ? <input type="hidden" name="ai" value="1" /> : null}
 
     <div class="chapter-jump__field chapter-jump__book">
       <label class="chapter-jump__label" for={bookSelectId}>
@@ -166,7 +141,7 @@ const linkOptions = {
   {next ? (
     <a
       class="chapter-step chapter-step--next"
-      href={chapterUrl(corpus.id, next.book.id, next.chapter, linkOptions)}
+      href={chapterUrl(corpus.id, next.book.id, next.chapter)}
       rel="next"
     >
       <span class="chapter-step__text">

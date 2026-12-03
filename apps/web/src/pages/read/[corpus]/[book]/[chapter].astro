@@ -100,26 +100,18 @@ const corpusTabs = reader
         item.id,
         targetBook.id,
         matchingBook ? Math.min(chapterNumber, targetBook.chapters) : 1,
-        {
-          transliteration: showTransliteration && item.hasTransliteration,
-          grammar: showGrammar,
-          gloss: showGloss && item.gloss !== null,
-          ai: showAi,
-        },
       ),
     };
   })
   .filter((item) => item !== null);
 
-function toggleHref(key: "translit" | "grammar" | "gloss" | "ai"): string {
+// Parámetros que deben sobrevivir al cambiar una variante. El botón de la
+// variante activa no lleva nombre: al enviar el formulario, la elimina.
+function toggleParams(except: string): Array<[string, string]> {
   const params = new URLSearchParams(Astro.url.searchParams);
-  if (params.get(key) === "1") {
-    params.delete(key);
-  } else {
-    params.set(key, "1");
-  }
-  const query = params.toString();
-  return query ? `${Astro.url.pathname}?${query}` : Astro.url.pathname;
+  params.delete(except);
+  params.delete("panels");
+  return [...params.entries()];
 }
 
 const wordFeatures =
@@ -139,15 +131,27 @@ const reference = rangeReference
 const pageTitle = `${reference} · ${corpus.title} — ${t.appName}`;
 Astro.response.headers.set(
   "Cache-Control",
-  "public, s-maxage=3600, stale-while-revalidate=86400",
+  "public, s-maxage=86400, stale-while-revalidate=604800",
 );
-// Cabecera específica de Vercel: si el contenedor la respeta, la CDN puede
-// absorber el rastreo sin llegar al origen. Es una capa; no sustituye al
-// espejo estático.
+// Cabeceras de caché de CDN: si el borde las respeta, el rastreo se absorbe
+// sin llegar al contenedor. Son una capa; no sustituyen al espejo estático.
+Astro.response.headers.set(
+  "CDN-Cache-Control",
+  "public, s-maxage=86400, stale-while-revalidate=604800",
+);
 Astro.response.headers.set(
   "Vercel-CDN-Cache-Control",
-  "public, s-maxage=3600, stale-while-revalidate=86400",
+  "public, s-maxage=86400, stale-while-revalidate=604800",
 );
+// Las variantes son vistas de la misma página, no documentos distintos.
+// No deben indexarse ni competir con la URL limpia.
+if (
+  ["translit", "grammar", "gloss", "ai"].some(
+    (key) => Astro.url.searchParams.get(key) === "1",
+  )
+) {
+  Astro.response.headers.set("X-Robots-Tag", "noindex, nofollow");
+}
 ---
 
 <BaseLayout
@@ -186,10 +190,6 @@ Astro.response.headers.set(
           chapter={chapterNumber}
           previous={previous}
           next={next}
-          showTransliteration={showTransliteration}
-          showGrammar={showGrammar}
-          showGloss={showGloss}
-          showAi={showAi}
           withVerseRange
           verseRange={verseRange}
           lastVerse={lastVerse}
@@ -204,68 +204,96 @@ Astro.response.headers.set(
             {showGrammar ? t.grammarModeHint : t.grammarHint}
           </p>
           <div class="reading-tools__links">
-            <a
-              class:list={["tool-link", { "tool-link--active": showGrammar }]}
-              href={toggleHref("grammar")}
-              rel="nofollow"
-              data-toggle="grammar"
-              data-show-label={t.showGrammar}
-              data-hide-label={t.hideGrammar}
-            >
-              <Icon name="layers" size={14} class="tool-link__icon" />
-              <span class="tool-link__label">
-                {showGrammar ? t.hideGrammar : t.showGrammar}
-              </span>
-            </a>
-            {corpus.hasTransliteration ? (
-              <a
-                class:list={[
-                  "tool-link",
-                  { "tool-link--active": showTransliteration },
-                ]}
-                href={toggleHref("translit")}
-                rel="nofollow"
-                data-toggle="translit"
-                data-show-label={t.showTransliteration}
-                data-hide-label={t.hideTransliteration}
+            <form method="get" action={Astro.url.pathname} class="tool-form">
+              {toggleParams("grammar").map(([name, value]) => (
+                <input type="hidden" name={name} value={value} />
+              ))}
+              <button
+                type="submit"
+                class:list={["tool-link", { "tool-link--active": showGrammar }]}
+                data-toggle-key="grammar"
+                data-show-label={t.showGrammar}
+                data-hide-label={t.hideGrammar}
+                aria-pressed={showGrammar}
+                name={showGrammar ? undefined : "grammar"}
+                value={showGrammar ? undefined : "1"}
               >
-                <Icon name="languages" size={14} class="tool-link__icon" />
+                <Icon name="layers" size={14} class="tool-link__icon" />
                 <span class="tool-link__label">
-                  {showTransliteration
-                    ? t.hideTransliteration
-                    : t.showTransliteration}
+                  {showGrammar ? t.hideGrammar : t.showGrammar}
                 </span>
-              </a>
+              </button>
+            </form>
+            {corpus.hasTransliteration ? (
+              <form method="get" action={Astro.url.pathname} class="tool-form">
+                {toggleParams("translit").map(([name, value]) => (
+                  <input type="hidden" name={name} value={value} />
+                ))}
+                <button
+                  type="submit"
+                  class:list={[
+                    "tool-link",
+                    { "tool-link--active": showTransliteration },
+                  ]}
+                  data-toggle-key="translit"
+                  data-show-label={t.showTransliteration}
+                  data-hide-label={t.hideTransliteration}
+                  aria-pressed={showTransliteration}
+                  name={showTransliteration ? undefined : "translit"}
+                  value={showTransliteration ? undefined : "1"}
+                >
+                  <Icon name="languages" size={14} class="tool-link__icon" />
+                  <span class="tool-link__label">
+                    {showTransliteration
+                      ? t.hideTransliteration
+                      : t.showTransliteration}
+                  </span>
+                </button>
+              </form>
             ) : null}
             {corpus.gloss !== null ? (
-              <a
-                class:list={["tool-link", { "tool-link--active": showGloss }]}
-                href={toggleHref("gloss")}
-                rel="nofollow"
-                data-toggle="gloss"
-                data-show-label={t.showGloss}
-                data-hide-label={t.hideGloss}
-              >
-                <Icon name="book-open" size={14} class="tool-link__icon" />
-                <span class="tool-link__label">
-                  {showGloss ? t.hideGloss : t.showGloss}
-                </span>
-              </a>
+              <form method="get" action={Astro.url.pathname} class="tool-form">
+                {toggleParams("gloss").map(([name, value]) => (
+                  <input type="hidden" name={name} value={value} />
+                ))}
+                <button
+                  type="submit"
+                  class:list={["tool-link", { "tool-link--active": showGloss }]}
+                  data-toggle-key="gloss"
+                  data-show-label={t.showGloss}
+                  data-hide-label={t.hideGloss}
+                  aria-pressed={showGloss}
+                  name={showGloss ? undefined : "gloss"}
+                  value={showGloss ? undefined : "1"}
+                >
+                  <Icon name="book-open" size={14} class="tool-link__icon" />
+                  <span class="tool-link__label">
+                    {showGloss ? t.hideGloss : t.showGloss}
+                  </span>
+                </button>
+              </form>
             ) : null}
             {aiEnabled ? (
-              <a
-                class:list={["tool-link", { "tool-link--active": showAi }]}
-                href={toggleHref("ai")}
-                rel="nofollow"
-                data-toggle="ai"
-                data-show-label={t.aiOpen}
-                data-hide-label={t.hideAi}
-              >
-                <Icon name="sparkles" size={14} class="tool-link__icon" />
-                <span class="tool-link__label">
-                  {showAi ? t.hideAi : t.aiOpen}
-                </span>
-              </a>
+              <form method="get" action={Astro.url.pathname} class="tool-form">
+                {toggleParams("ai").map(([name, value]) => (
+                  <input type="hidden" name={name} value={value} />
+                ))}
+                <button
+                  type="submit"
+                  class:list={["tool-link", { "tool-link--active": showAi }]}
+                  data-toggle-key="ai"
+                  data-show-label={t.aiOpen}
+                  data-hide-label={t.hideAi}
+                  aria-pressed={showAi}
+                  name={showAi ? undefined : "ai"}
+                  value={showAi ? undefined : "1"}
+                >
+                  <Icon name="sparkles" size={14} class="tool-link__icon" />
+                  <span class="tool-link__label">
+                    {showAi ? t.hideAi : t.aiOpen}
+                  </span>
+                </button>
+              </form>
             ) : null}
           </div>
         </div>
@@ -322,4 +350,21 @@ Astro.response.headers.set(
       </aside>
     </div>
   </main>
+  <script>
+    document.querySelectorAll("[data-toggle-key]").forEach((element) => {
+      if (!(element instanceof HTMLButtonElement)) return;
+      element.addEventListener("click", (event) => {
+        event.preventDefault();
+        const key = element.dataset.toggleKey;
+        if (!key) return;
+        const url = new URL(window.location.href);
+        if (url.searchParams.get(key) === "1") {
+          url.searchParams.delete(key);
+        } else {
+          url.searchParams.set(key, "1");
+        }
+        window.location.assign(`${url.pathname}${url.search}${url.hash}`);
+      });
+    });
+  </script>
 </BaseLayout>

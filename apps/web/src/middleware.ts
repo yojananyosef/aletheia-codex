@@ -35,7 +35,11 @@ function hasVariantParams(url: URL): boolean {
 
 export const onRequest = defineMiddleware(async (context, next) => {
   const userAgent = context.request.headers.get("user-agent") ?? "";
-  if (hasVariantParams(context.url)) {
+  // El exportador estático pide las variantes de forma masiva desde una sola
+  // IP para generar el espejo. Es una tarea de construcción, no tráfico de
+  // usuarios: no debe chocar con el límite de variantes.
+  const isStaticExport = process.env.STATIC_EXPORT === "1";
+  if (!isStaticExport && hasVariantParams(context.url)) {
     if (AI_BOT_PATTERN.test(userAgent)) {
       return new Response("Forbidden", {
         status: 403,

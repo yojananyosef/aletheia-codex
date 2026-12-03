@@ -30,8 +30,18 @@ const manifest = {
   theme_color: "#8a3c24",
   categories: ["books", "education", "reference"],
   icons: [
-    { src: `${BASE}/icons/icon-192.png`, sizes: "192x192", type: "image/png", purpose: "any" },
-    { src: `${BASE}/icons/icon-512.png`, sizes: "512x512", type: "image/png", purpose: "any" },
+    {
+      src: `${BASE}/icons/icon-192.png`,
+      sizes: "192x192",
+      type: "image/png",
+      purpose: "any",
+    },
+    {
+      src: `${BASE}/icons/icon-512.png`,
+      sizes: "512x512",
+      type: "image/png",
+      purpose: "any",
+    },
     {
       src: `${BASE}/icons/icon-maskable-512.png`,
       sizes: "512x512",
@@ -50,7 +60,7 @@ const sw = `/* Aletheia Codex — service worker (vanilla, sin dependencias).
  * El prefijo propio evita borrar las cachés de los demás sitios de Aletheia
  * que comparten el origen yojananyosef.github.io.
  */
-const CACHE_PREFIX = 'aletheia-codex-v1';
+const CACHE_PREFIX = 'aletheia-codex-v2';
 const PAGES_CACHE = CACHE_PREFIX + '-pages';
 const ASSETS_CACHE = CACHE_PREFIX + '-assets';
 const BASE = new URL(self.registration.scope).pathname.replace(/\\/$/, '');
