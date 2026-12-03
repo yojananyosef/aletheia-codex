@@ -35,12 +35,22 @@ function hasVariantParams(url: URL): boolean {
 
 export const onRequest = defineMiddleware(async (context, next) => {
   const userAgent = context.request.headers.get("user-agent") ?? "";
+  const isAiBot = AI_BOT_PATTERN.test(userAgent);
   // El exportador estático pide las variantes de forma masiva desde una sola
   // IP para generar el espejo. Es una tarea de construcción, no tráfico de
   // usuarios: no debe chocar con el límite de variantes.
   const isStaticExport = process.env.STATIC_EXPORT === "1";
+  // El robots.txt ya desautoriza a estos bots. Aplicarlo también en el borde
+  // evita que un crawler que ignora robots.txt recorra los 1.449 capítulos
+  // base, cada uno con su renderización SSR.
+  if (!isStaticExport && isAiBot && context.url.pathname.startsWith("/read/")) {
+    return new Response("Forbidden", {
+      status: 403,
+      headers: { "X-Robots-Tag": "noindex, nofollow" },
+    });
+  }
   if (!isStaticExport && hasVariantParams(context.url)) {
-    if (AI_BOT_PATTERN.test(userAgent)) {
+    if (isAiBot) {
       return new Response("Forbidden", {
         status: 403,
         headers: { "X-Robots-Tag": "noindex, nofollow" },
