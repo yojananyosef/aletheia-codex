@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Redirigiendo…</title>
+<script>!function(){
+    var base="/aletheia-codex",corpus="ETCBC4",book="Sacharia";
+    var p=new URLSearchParams(location.search),q=new URLSearchParams();
+    function positiveInt(v){if(!/^\d+$/.test(v||""))return null;var n=Number(v);return Number.isSafeInteger(n)&&n>0?n:null}
+    ["translit","grammar","gloss"].forEach(function(k){if(p.get(k)==="1")q.set(k,"1")});
+    var from=positiveInt(p.get("from")),to=positiveInt(p.get("to"));
+    if(from!==null||to!==null){
+      var a=from===null?1:from,b=to===null?a:to;
+      if(a>b){var swap=a;a=b;b=swap}
+      q.set("from",String(a));
+      if(b!==a)q.set("to",String(b))
+    }
+    var path=base+"/read/"+encodeURIComponent(corpus)+"/"+encodeURIComponent(book)+"/1/";
+    location.replace(path+(q.toString()?"?"+q:""));
+  }();</script>
+<link rel="manifest" href="/aletheia-codex/manifest.webmanifest"><meta name="theme-color" content="#8a3c24"><link rel="apple-touch-icon" href="/aletheia-codex/icons/icon-192.png"></head>
+<body>
+<p>Redirigiendo… <a href="/aletheia-codex/read/ETCBC4/Sacharia/1/">Continuar</a>.</p>
+<noscript><p>Active JavaScript o use el enlace anterior.</p></noscript>
+<script src="/aletheia-codex/pwa.js" defer></script></body>
+</html>
