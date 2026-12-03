@@ -21,6 +21,13 @@ if [ ! -f "$source_dir/index.html" ]; then
 	exit 1
 fi
 
+# GitHub Pages sirve el proyecto bajo /aletheia-codex. Un export con base "/"
+# carga los assets desde la raíz y rompe el espejo.
+if ! grep -q 'data-base="/aletheia-codex"' "$source_dir/read/ETCBC4/Genesis/1/index.html"; then
+	echo "dist-static no apunta a /aletheia-codex. Ejecute: pnpm export:static" >&2
+	exit 1
+fi
+
 cd "$repo_root"
 git worktree add --detach "$worktree" HEAD >/dev/null
 cd "$worktree"
