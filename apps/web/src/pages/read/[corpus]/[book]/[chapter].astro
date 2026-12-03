@@ -350,21 +350,4 @@ if (
       </aside>
     </div>
   </main>
-  <script>
-    document.querySelectorAll("[data-toggle-key]").forEach((element) => {
-      if (!(element instanceof HTMLButtonElement)) return;
-      element.addEventListener("click", (event) => {
-        event.preventDefault();
-        const key = element.dataset.toggleKey;
-        if (!key) return;
-        const url = new URL(window.location.href);
-        if (url.searchParams.get(key) === "1") {
-          url.searchParams.delete(key);
-        } else {
-          url.searchParams.set(key, "1");
-        }
-        window.location.assign(`${url.pathname}${url.search}${url.hash}`);
-      });
-    });
-  </script>
 </BaseLayout>

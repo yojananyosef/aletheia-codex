@@ -225,14 +225,14 @@ test.describe("lectura hebrea", () => {
     await expect(secondPanel.locator("dd", { hasText: "-FSg" })).toBeVisible();
   });
 
-  test("muestra la glosa española bajo la palabra y la conserva al navegar", async ({
+  test("muestra la glosa española bajo la palabra y no la propaga al navegar", async ({
     page,
   }) => {
     await page.goto("/read/ETCBC4/Genesis/1");
 
     await expect(page.locator(".word__gloss")).toHaveCount(0);
 
-    await page.getByRole("link", { name: "Mostrar glosa" }).click();
+    await page.getByRole("button", { name: "Mostrar glosa" }).click();
     await expect(page).toHaveURL(/\/Genesis\/1\?gloss=1$/);
 
     const firstGloss = page.locator(".word__gloss").first();
@@ -240,25 +240,26 @@ test.describe("lectura hebrea", () => {
     await expect(firstGloss).toHaveAttribute("lang", "es");
     await expect(firstGloss).toContainText("en, a (hora, lugar)");
 
+    await page.getByRole("button", { name: "Ocultar glosa" }).click();
+    await expect(page).not.toHaveURL(/gloss=1/);
+    await expect(page.locator(".word__gloss")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Mostrar glosa" }).click();
     await page
       .locator(".chapter-nav")
       .first()
       .locator(".chapter-step--next")
       .click();
-    await expect(page).toHaveURL(/\/Genesis\/2\?gloss=1$/);
-    await expect(page.locator(".word__gloss").first()).toBeVisible();
-
-    await page.getByRole("link", { name: "Ocultar glosa" }).click();
-    await expect(page).not.toHaveURL(/gloss=1/);
+    await expect(page).toHaveURL(/\/Genesis\/2$/);
     await expect(page.locator(".word__gloss")).toHaveCount(0);
   });
 
-  test("muestra la estructura gramatical y la conserva al navegar", async ({
+  test("muestra la estructura gramatical y no la propaga al navegar", async ({
     page,
   }) => {
     await page.goto("/read/ETCBC4/Genesis/1");
 
-    await page.getByRole("link", { name: "Mostrar gramática" }).click();
+    await page.getByRole("button", { name: "Mostrar gramática" }).click();
     await expect(page).toHaveURL(/\/Genesis\/1\?grammar=1$/);
     await expect(page.locator(".verses")).toHaveCount(0);
 
@@ -283,17 +284,19 @@ test.describe("lectura hebrea", () => {
       grammar.locator(".grammar-verse.rtl .grammar-words").first(),
     ).toHaveCSS("text-align", "right");
 
+    await page.getByRole("button", { name: "Ocultar gramática" }).click();
+    await expect(page).not.toHaveURL(/grammar=1/);
+    await expect(page.locator(".verses")).toBeVisible();
+
+    await page.getByRole("button", { name: "Mostrar gramática" }).click();
     await page
       .locator(".chapter-nav")
       .first()
       .locator(".chapter-step--next")
       .click();
-    await expect(page).toHaveURL(/\/Genesis\/2\?grammar=1$/);
-    await expect(page.locator(".grammar")).toBeVisible();
-
-    await page.getByRole("link", { name: "Ocultar gramática" }).click();
-    await expect(page).not.toHaveURL(/grammar=1/);
+    await expect(page).toHaveURL(/\/Genesis\/2$/);
     await expect(page.locator(".verses")).toBeVisible();
+    await expect(page.locator(".grammar")).toHaveCount(0);
   });
 
   test("combina la transliteración con la vista gramatical", async ({
@@ -301,22 +304,22 @@ test.describe("lectura hebrea", () => {
   }) => {
     await page.goto("/read/ETCBC4/Genesis/1?translit=1");
 
-    await page.getByRole("link", { name: "Mostrar gramática" }).click();
+    await page.getByRole("button", { name: "Mostrar gramática" }).click();
     await expect(page).toHaveURL(/translit=1&grammar=1/);
     await expect(page.locator(".word__translit").first()).toBeVisible();
     await expect(page.locator(".grammar")).toBeVisible();
 
-    await page.getByRole("link", { name: "Ocultar gramática" }).click();
+    await page.getByRole("button", { name: "Ocultar gramática" }).click();
     await expect(page).toHaveURL(/translit=1$/);
     await expect(page.locator(".word__translit").first()).toBeVisible();
   });
 
-  test("alterna la transliteración mediante un enlace", async ({ page }) => {
+  test("alterna la transliteración mediante un botón", async ({ page }) => {
     await page.goto("/read/ETCBC4/Genesis/1");
 
     await expect(page.locator(".word__translit")).toHaveCount(0);
 
-    await page.getByRole("link", { name: "Mostrar transliteración" }).click();
+    await page.getByRole("button", { name: "Mostrar transliteración" }).click();
 
     await expect(page).toHaveURL(/\?translit=1$/);
     await expect(page.locator(".word__translit").first()).toBeVisible();
@@ -324,7 +327,7 @@ test.describe("lectura hebrea", () => {
       nfc(await visibleText(page.locator(".word__translit").first())),
     ).toBe(nfc("bᵊ"));
     await expect(
-      page.getByRole("link", { name: "Ocultar transliteración" }),
+      page.getByRole("button", { name: "Ocultar transliteración" }),
     ).toBeVisible();
 
     await page
@@ -332,18 +335,20 @@ test.describe("lectura hebrea", () => {
       .first()
       .locator(".chapter-step--next")
       .click();
-    await expect(page).toHaveURL(/\/read\/ETCBC4\/Genesis\/2\?translit=1$/);
-    await expect(page.locator(".word__translit").first()).toBeVisible();
+    await expect(page).toHaveURL(/\/read\/ETCBC4\/Genesis\/2$/);
+    await expect(page.locator(".word__translit")).toHaveCount(0);
 
     const topNav = page.locator(".chapter-nav").first();
     await topNav.getByLabel("Libro").selectOption("Exodus");
     await topNav.getByLabel("Capítulo").fill("3");
     await topNav.getByRole("button", { name: "Ir" }).click();
-    await expect(page).toHaveURL(/\/read\/ETCBC4\/Exodus\/3\?translit=1$/);
+    await expect(page).toHaveURL(/\/read\/ETCBC4\/Exodus\/3$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Éxodo 3");
-    await expect(page.locator(".word__translit").first()).toBeVisible();
+    await expect(page.locator(".word__translit")).toHaveCount(0);
 
-    await page.getByRole("link", { name: "Ocultar transliteración" }).click();
+    await page.getByRole("button", { name: "Mostrar transliteración" }).click();
+    await expect(page).toHaveURL(/\?translit=1$/);
+    await page.getByRole("button", { name: "Ocultar transliteración" }).click();
     await expect(page).not.toHaveURL(/translit=1/);
     await expect(page.locator(".word__translit")).toHaveCount(0);
   });
@@ -425,7 +430,7 @@ test.describe("lectura hebrea", () => {
     await expect(nav.getByLabel("Desde")).toHaveValue("2");
     await expect(nav.getByLabel("Hasta")).toHaveValue("4");
 
-    await page.getByRole("link", { name: "Mostrar glosa" }).click();
+    await page.getByRole("button", { name: "Mostrar glosa" }).click();
     await expect(page).toHaveURL(
       /\/read\/ETCBC4\/Genesis\/1\?from=2&to=4&gloss=1$/,
     );
@@ -437,7 +442,7 @@ test.describe("lectura hebrea", () => {
       .first()
       .locator(".chapter-step--next")
       .click();
-    await expect(page).toHaveURL(/\/read\/ETCBC4\/Genesis\/2\?gloss=1$/);
+    await expect(page).toHaveURL(/\/read\/ETCBC4\/Genesis\/2$/);
     await expect(page.locator(".verse")).toHaveCount(25);
   });
 
@@ -528,7 +533,7 @@ test.describe("lectura griega y latina", () => {
     await expect(text).toHaveAttribute("lang", "grc");
     expect(nfc(await visibleText(text))).toContain(nfc("Βίβλος"));
     await expect(
-      page.getByRole("link", { name: /transliteración/i }),
+      page.getByRole("button", { name: /transliteración/i }),
     ).toHaveCount(0);
 
     const firstWord = page.locator(".verse").first().locator(".word").first();
@@ -709,7 +714,7 @@ test.describe("asistente de IA", () => {
 
     await expect(page.locator(".ai-panel")).toHaveCount(0);
     await expect(
-      page.getByRole("link", { name: "Ocultar asistente" }),
+      page.getByRole("button", { name: "Ocultar asistente" }),
     ).toHaveCount(0);
   });
 });
