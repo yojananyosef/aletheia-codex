@@ -12,7 +12,7 @@
     "build": "pnpm --filter @aletheia-codex/web build",
     "start": "pnpm --filter @aletheia-codex/web start",
     "preview": "pnpm --filter @aletheia-codex/web preview",
-    "export:static": "node scripts/export-static.mjs --start-server --out dist-static --base /aletheia-codex",
+    "export:static": "pnpm build && node scripts/export-static.mjs --start-server --out dist-static --base /aletheia-codex",
     "pwa:static": "node scripts/static-pwa.mjs dist-static",
     "publish:pages": "bash scripts/publish-pages.sh",
     "deploy:vercel": "bash scripts/deploy-vercel.sh",

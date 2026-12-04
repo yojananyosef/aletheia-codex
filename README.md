@@ -159,7 +159,7 @@ despliegue principal. El script:
 4. separa los paneles de palabra y la vista gramatical en archivos `.gz` que se
    cargan bajo demanda.
 
-La instantánea final ocupa unos 263 MiB. El HTML contiene los versículos y las
+La instantánea final ocupa unos 311 MiB. El HTML contiene los versículos y las
 glosas; los paneles, la gramática, los cambios de vista y el filtro de
 versículos necesitan JavaScript en esta edición. El filtro se aplica sobre el
 HTML ya exportado y sobre el fragmento gramatical cuando se carga, sin generar
@@ -168,15 +168,32 @@ una página por cada rango posible. No incluye el asistente de IA.
 Para generarla localmente:
 
 ```sh
-pnpm build
-node scripts/export-static.mjs --start-server
+pnpm export:static
 ```
 
-El resultado queda en `dist-static/`. En máquinas con varios núcleos conviene
-repartir las peticiones entre varios servidores SSR (`--servers 2`) y, para
-repetir una exportación interrumpida sin rehacer todo el trabajo, usar
+El comando compila la aplicación y deja el resultado en `dist-static/` con la
+base `/aletheia-codex` que espera GitHub Pages. En máquinas con varios núcleos
+conviene repartir las peticiones entre varios servidores SSR (`--servers 2`) y,
+para repetir una exportación interrumpida sin rehacer todo el trabajo, usar
 `--resume`. Los cambios puramente visuales reutilizan el HTML y sustituyen el
 CSS estable `_astro/app.css`.
+
+### Publicación en GitHub Pages
+
+El espejo se publica en la rama `gh-pages`:
+
+```sh
+pnpm export:static   # compila y genera dist-static con base /aletheia-codex
+pnpm pwa:static      # añade manifest, service worker e iconos
+pnpm publish:pages   # publica solo los archivos que cambiaron
+```
+
+`publish:pages` construye el commit sobre la rama publicada para no subir los
+~311 MiB completos en cada despliegue; la guarda comprueba que `dist-static`
+apunte a `/aletheia-codex`. En Cloudflare, la zona `johan.cl` mantiene el Worker
+`gateway-redirect` y dos reglas sobre `codex.johan.cl/read/*`: límite de 10
+peticiones cada 10 s por IP (el plan Free no permite ventanas mayores) y bloqueo
+de los bots de IA del `robots.txt`.
 
 En la vista gramatical, cada nivel (frase, cláusula y oración) aparece con el
 color del proyecto original. Las palabras se agrupan bajo el objeto gramatical
