@@ -145,7 +145,8 @@ contadores compartidos; sin Redis, la app cae a SQLite en `/tmp` y cada
 instancia mantiene su propio estado.
 
 Las páginas de lectura y la portada se cachean en el CDN de Vercel
-(`s-maxage=3600`, `stale-while-revalidate=86400`). La página del asistente usa
+(`s-maxage=86400`, `stale-while-revalidate=604800`, también en
+`CDN-Cache-Control` y `Vercel-CDN-Cache-Control`). La página del asistente usa
 `Cache-Control: no-store` para no reutilizar respuestas generadas.
 
 ### Exportación estática opcional
